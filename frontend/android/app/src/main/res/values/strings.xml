@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rezola Accesos</string>
+    <string name="title_activity_main">Rezola Accesos</string>
+    <string name="package_name">pe.gob.hospitalrezola.accesos</string>
+    <string name="custom_url_scheme">pe.gob.hospitalrezola.accesos</string>
+</resources>

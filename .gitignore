@@ -1,0 +1,37 @@
+# Dependencias y compilaciones
+**/node_modules/
+**/dist/
+**/coverage/
+**/*.tsbuildinfo
+
+# Variables de entorno y secretos (solo se suben .env.example)
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+# Logs y temporales
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+backend/_test_db.js
+
+# Herramientas locales, certificados y documentos temporales
+.tools/
+**/certs/*.pfx
+**/certs/*.pem
+~$*.docx
+
+# Android / Capacitor (archivos generados y APK compilado)
+frontend/android/local.properties
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+RezolaAccesos.apk
+
+# Archivos de sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
