@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Script de Diagnostico y Prueba de Conexion - Rezola (SQL Server y Sistema)
 # ==============================================================================
 
@@ -30,7 +30,12 @@ if (Test-Path $envFile) {
 } else {
     Write-Host " [AVISO] No existe backend/.env. Creándolo desde .env.example..." -ForegroundColor Yellow
     Copy-Item (Join-Path $backendDir ".env.example") $envFile
-    Write-Host "   -> Creado. Verifica si tu usuario 'sa' de SQL Server usa contraseña." -ForegroundColor Gray
+    Write-Host "   -> Creado. Edita DB_USER y DB_PASSWORD en backend/.env con tu acceso a SQL Server." -ForegroundColor Gray
+}
+$envRawCheck = Get-Content $envFile -Raw -ErrorAction SilentlyContinue
+if ($envRawCheck -match 'DB_PASSWORD\s*=\s*CAMBIA_ESTA_CONTRASENA') {
+    Write-Host "   [!] AVISO: DB_PASSWORD todavía tiene el valor de ejemplo 'CAMBIA_ESTA_CONTRASENA'." -ForegroundColor Yellow
+    Write-Host "       Cámbialo en backend/.env (si ejecutaste 02_catalogos.sql sin cambios, usuario_app usa '12345')." -ForegroundColor Gray
 }
 
 # 3. Comprobar node_modules

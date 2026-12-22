@@ -108,11 +108,11 @@ JWT_EXPIRES_IN=8h
 ```
 
 ### 3. Instalar dependencias y probar conexión
-Puedes ejecutar `probar_conexion.bat` para validar Node.js, red local y SQL Server, o instalar manualmente:
+Puedes ejecutar `probar_conexion.bat` para validar Node.js, red local y SQL Server, o instalar de forma reproducible usando los lockfiles:
 
 ```powershell
-cd backend && npm install && npm run build
-cd ..\frontend && npm install
+cd backend && npm ci && npm run build
+cd ..\frontend && npm ci
 ```
 
 ### 4. Habilitar Firewall (solo la primera vez)

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "API Backend para control de accesos Hospital Rezola",
   "main": "dist/index.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",

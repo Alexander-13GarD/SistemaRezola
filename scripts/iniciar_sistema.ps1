@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # Script de Inicio Automatico - Sistema de Control de Accesos Rezola
 # Incluye:
 #   1. PC Local: http://localhost:5173 (Sin aviso "No seguro" + Camara activa)
@@ -55,12 +55,31 @@ Liberar-Puerto 443 "Frontend HTTPS Anterior"
 Liberar-Puerto 8443 "Frontend Anterior"
 Stop-Process -Name "cloudflared" -Force -ErrorAction SilentlyContinue
 
-# 3. Asegurar archivo backend/.env
+# 3. Asegurar archivos .env (backend y frontend)
 $backendEnv = Join-Path $backendDir ".env"
 $backendEnvEx = Join-Path $backendDir ".env.example"
 if (-not (Test-Path $backendEnv) -and (Test-Path $backendEnvEx)) {
     Write-Host " [*] Creando archivo backend/.env desde plantilla de ejemplo..." -ForegroundColor Gray
     Copy-Item $backendEnvEx $backendEnv
+}
+
+$frontendEnv = Join-Path $frontendDir ".env"
+$frontendEnvEx = Join-Path $frontendDir ".env.example"
+if (-not (Test-Path $frontendEnv) -and (Test-Path $frontendEnvEx)) {
+    Write-Host " [*] Creando archivo frontend/.env desde plantilla de ejemplo..." -ForegroundColor Gray
+    Copy-Item $frontendEnvEx $frontendEnv
+}
+
+# Verificar si backend/.env aun conserva el placeholder de contraseña SQL
+if (Test-Path $backendEnv) {
+    $envRaw = Get-Content $backendEnv -Raw -ErrorAction SilentlyContinue
+    if ($envRaw -match 'DB_PASSWORD\s*=\s*CAMBIA_ESTA_CONTRASENA') {
+        Write-Host ""
+        Write-Host " [!] ATENCION: 'backend/.env' aún tiene la contraseña de ejemplo (CAMBIA_ESTA_CONTRASENA)." -ForegroundColor Yellow
+        Write-Host "     Edita 'backend/.env' con tu usuario/contraseña de SQL Server" -ForegroundColor White
+        Write-Host "     (si ejecutaste database/02_catalogos.sql sin cambios, usuario_app usa '12345')." -ForegroundColor Gray
+        Write-Host ""
+    }
 }
 
 # 3.5 Detectar red activa (Wi-Fi / Ethernet) y actualizar backend/.env automaticamente
@@ -84,17 +103,19 @@ if ($redInfo -and $redInfo.ip) {
 }
 Write-Host ""
 
-# 4. Asegurar dependencias de Node.js si se clono de GitHub por primera vez
+# 4. Asegurar dependencias de Node.js si se clono de GitHub por primera vez (npm ci reproducible)
 $backendModules = Join-Path $backendDir "node_modules"
 if (-not (Test-Path $backendModules)) {
-    Write-Host " [*] Instalando librerías de Backend por primera vez (npm install)..." -ForegroundColor Yellow
-    Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm install" -WorkingDirectory $backendDir -Wait
+    $cmdInstallBackend = if (Test-Path (Join-Path $backendDir "package-lock.json")) { "npm ci" } else { "npm install" }
+    Write-Host " [*] Instalando librerías de Backend por primera vez ($cmdInstallBackend)..." -ForegroundColor Yellow
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/c $cmdInstallBackend" -WorkingDirectory $backendDir -Wait
 }
 
 $frontendModules = Join-Path $frontendDir "node_modules"
 if (-not (Test-Path $frontendModules)) {
-    Write-Host " [*] Instalando librerías de Frontend por primera vez (npm install)..." -ForegroundColor Yellow
-    Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm install" -WorkingDirectory $frontendDir -Wait
+    $cmdInstallFrontend = if (Test-Path (Join-Path $frontendDir "package-lock.json")) { "npm ci" } else { "npm install" }
+    Write-Host " [*] Instalando librerías de Frontend por primera vez ($cmdInstallFrontend)..." -ForegroundColor Yellow
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/c $cmdInstallFrontend" -WorkingDirectory $frontendDir -Wait
 }
 
 # 5. Compilar Backend si no existe dist/index.js o si el codigo TypeScript fue actualizado

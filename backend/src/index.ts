@@ -18,8 +18,14 @@ app.use((req, res, next) => {
   }
   next();
 });
+const corsOriginConfig = (env.CORS_ORIGIN || '*').trim();
+const corsOrigin =
+  corsOriginConfig === '*'
+    ? '*'
+    : corsOriginConfig.split(',').map((o) => o.trim()).filter(Boolean);
+
 app.use(cors({
-  origin: '*', // Permitir peticiones cliente (Web, Túnel HTTPS y APK Android)
+  origin: corsOrigin, // '*' en desarrollo (Web, Túnel HTTPS y APK Android); restringible vía CORS_ORIGIN en producción
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));

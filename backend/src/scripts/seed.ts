@@ -11,8 +11,13 @@ import { connectDB } from '../config/db';
  * - Turnos operativos vigentes por módulo (dbo.TurnoOperativo vía dbo.usp_AsignarArea)
  * - Pacientes hospitalizados de prueba (con cama y con cama pendiente) y Vínculos Familiares (dbo.VinculoFamiliar)
  */
+const RESET_PASSWORDS = process.argv.includes('--reset-passwords');
+
 const runSeed = async () => {
   console.log('🌱 Iniciando configuración de los 4 Módulos de Hospitalización (RezV2)...');
+  if (RESET_PASSWORDS) {
+    console.log('⚠️  Modo --reset-passwords activo: se restablecerán las contraseñas de usuarios semilla.');
+  }
 
   try {
     const pool = await connectDB();
@@ -83,7 +88,7 @@ const runSeed = async () => {
       WHERE codigo <> 'VISITA_HOSP';
     `);
 
-    // 4. Usuarios: Administrador y Estadística
+    // 4. Usuarios: Administrador y Estadística (idempotente: NO sobrescribe contraseñas existentes)
     const hashAdmin = await bcrypt.hash('AdminRezola2026!', 10);
     await pool
       .request()
@@ -92,11 +97,12 @@ const runSeed = async () => {
       .input('hash', sql.VarChar(255), hashAdmin)
       .input('nombres', sql.NVarChar(100), 'Administrador')
       .input('apellidos', sql.NVarChar(100), 'General')
+      .input('reset', sql.Bit, RESET_PASSWORDS ? 1 : 0)
       .query(`
         IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE nombre_usuario = @user)
           INSERT INTO dbo.Usuario (id_rol, nombre_usuario, password_hash, nombres, apellidos, activo)
           VALUES (@id_rol, @user, @hash, @nombres, @apellidos, 1);
-        ELSE
+        ELSE IF @reset = 1
           UPDATE dbo.Usuario SET password_hash = @hash, activo = 1, id_rol = @id_rol WHERE nombre_usuario = @user;
       `);
 
@@ -108,11 +114,12 @@ const runSeed = async () => {
       .input('hash', sql.VarChar(255), hashEstadistica)
       .input('nombres', sql.NVarChar(100), 'Supervisión')
       .input('apellidos', sql.NVarChar(100), 'Estadística')
+      .input('reset', sql.Bit, RESET_PASSWORDS ? 1 : 0)
       .query(`
         IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE nombre_usuario = @user)
           INSERT INTO dbo.Usuario (id_rol, nombre_usuario, password_hash, nombres, apellidos, activo)
           VALUES (@id_rol, @user, @hash, @nombres, @apellidos, 1);
-        ELSE
+        ELSE IF @reset = 1
           UPDATE dbo.Usuario SET password_hash = @hash, activo = 1, id_rol = @id_rol WHERE nombre_usuario = @user;
       `);
 
@@ -134,11 +141,12 @@ const runSeed = async () => {
         .input('hash', sql.VarChar(255), hashVigilante)
         .input('nombres', sql.NVarChar(100), v.nombres)
         .input('apellidos', sql.NVarChar(100), v.apellidos)
+        .input('reset', sql.Bit, RESET_PASSWORDS ? 1 : 0)
         .query(`
           IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE nombre_usuario = @user)
             INSERT INTO dbo.Usuario (id_rol, nombre_usuario, password_hash, nombres, apellidos, activo)
             VALUES (@id_rol, @user, @hash, @nombres, @apellidos, 1);
-          ELSE
+          ELSE IF @reset = 1
             UPDATE dbo.Usuario
             SET password_hash = @hash, nombres = @nombres, apellidos = @apellidos, activo = 1, id_rol = @id_rol
             WHERE nombre_usuario = @user;
